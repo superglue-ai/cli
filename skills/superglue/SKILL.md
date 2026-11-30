@@ -248,32 +248,32 @@ sg project task edit --project <projectId> --id <taskId> --labels blocked
 
 Agents familiar with the web agent (its native tools and the `superglue` node module used inside `run_command`) can map them directly to CLI commands:
 
-| Web agent tool                                   | CLI command                                      | Notes                                                                                                    |
-| ------------------------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `tools.writeTool` (superglue module; new id)     | `sg tool save --config-file tool.json`           | CLI is not AI-powered — you write the full JSON config file                                              |
-| `tools.writeTool` (superglue; saved id)          | `sg tool pull <id> --out tool.json`, then save   | Edit the file, test it, then `sg tool save --config-file`                                                |
-| `tools.runTool`                                  | `sg tool run --tool <id>` / `--config-file`      | Add `--include-step-results` to inspect per-step data                                                    |
-| `run_command` with `vfs` for `/org/tools/`       | `sg tool find --id <id>` / `sg tool find <q>`    | Full config with `--id`, compact search with a query string                                              |
-| `tools.writeConnection`                          | `sg system connection set --system-id <id>`      | Creates or updates your connection under its namespace                                                   |
-| `run_command` with `vfs` for `/org/connections/` | `sg system find <query>` / `--id <id>`           | Returns your connection's secret names, url, and auth type                                               |
-| `/org/connections/<id>.json`                     | `sg system connection list/get/set/clear`        | Manage your connection; `--connection-id` targets a specific one                                         |
-| `fetch` and `sql`/`redis`/`mongo`/`files`        | `sg system call --system-id <id> --url <url>`    | Ad-hoc calls; connection and auth header are added server-side; `--connection-id` matches `connectionId` |
-| `connect`                                        | `sg system connection set` and `sg system oauth` | Saves configuration and secrets, then opens OAuth when needed                                            |
-| `run_command` with `vfs` for `/org/runs/`        | `sg run list` / `sg run get <runId>`             | Filter `list` by `--tool`, `--status`, `--source`, `--limit`                                             |
-| `run_command` with `vfs` for `/org/mcp-servers/` | `sg mcp list` / `sg mcp find --id <id>`          | Returns endpoint, auth mode, selected tool IDs, and client config                                        |
-| `tools.writeMcpServer` (superglue module; new)   | `sg mcp create --name <n> --tool <id>`           | Creates a named MCP endpoint for selected saved tools                                                    |
-| `tools.writeMcpServer` (superglue)               | `sg mcp edit --id <id> ...`                      | Edits name, auth mode, description, or selected tool IDs                                                 |
-| `tools.writeSchedule` (superglue module; new)    | `sg schedule create --tool <id> --cron <expr>`   | Creates a cron schedule for a saved tool                                                                 |
-| `tools.writeSchedule` (superglue; id)            | `sg schedule edit --tool <id> --id <schedule>`   | Updates, enables, or disables an existing schedule                                                       |
-| `run_command` with `vfs` for `/projects/`        | `sg project list` / `sg project task list`       | Tasks are listed in board order with `position`                                                          |
-| `tools.writeTask` (superglue module; no id)      | `sg project task create --project <id>`          | Same fields; `--position` places the task in its column                                                  |
-| `tools.writeTask` (superglue module; id)         | `sg project task edit --project <p> --id <t>`    | Updates only the given fields, including `--position`                                                    |
-| `tools.writeProjectLabel` (superglue module)     | `sg project label create` / `label edit`         | Same fields; `sg project label delete` has no module equivalent                                          |
-| `tools.writeProjectSowItem` (superglue module)   | `sg project sow create` / `sow edit`             | Same fields; CLI writes set `peopleHoursSource: user`; `sg project sow delete` has no module equivalent  |
-| `tools.writeAgent` (superglue module; no id)     | `sg agents create --kind <kind> --name <n>`      | Same fields; see `sg skill agents`                                                                       |
-| `tools.writeAgent` (superglue module; id)        | `sg agents update <agentId>`                     | File flags hold the desired destinations, triggers, and standing permissions                             |
-| `tools.createAgentItem` (superglue module)       | `sg agents items create <agentId>`               | Same fields; `created: false` when the external ID already has an item                                   |
-| (no direct equivalent)                           | `sg login`, `sg update`, `sg skill`              | CLI-specific setup, updater, and this reference system                                                   |
+| Web agent tool                                    | CLI command                                        | Notes                                                                                                    |
+| ------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `tools.writeTool` (superglue module; new id)      | `sg tool save --config-file tool.json`             | CLI is not AI-powered — you write the full JSON config file                                              |
+| `tools.writeTool` (superglue; saved id)           | `sg tool pull <id> --out tool.json`, then save     | Edit the file, test it, then `sg tool save --config-file`                                                |
+| `tools.runTool`                                   | `sg tool run --tool <id>` / `--config-file`        | Add `--include-step-results` to inspect per-step data                                                    |
+| `run_command` with `vfs` for `/org/tools/`        | `sg tool find --id <id>` / `sg tool find <q>`      | Full config with `--id`, compact search with a query string                                              |
+| `tools.writeConnection`                           | `sg system connection set --system-id <id>`        | Creates or updates your connection under its namespace                                                   |
+| `run_command` with `vfs` for `/org/connections/`  | `sg system find <query>` / `--id <id>`             | Returns your connection's secret names, url, and auth type                                               |
+| `/org/connections/<id>.json`                      | `sg system connection list/get/set/clear`          | Manage your connection; `--connection-id` targets a specific one                                         |
+| `fetch` and `sql`/`redis`/`mongo`/`files`         | `sg system call --system-id <id> --url <url>`      | Ad-hoc calls; connection and auth header are added server-side; `--connection-id` matches `connectionId` |
+| `connect`                                         | `sg system connection set` and `sg system oauth`   | Saves configuration and secrets, then opens OAuth when needed                                            |
+| `run_command` with `vfs` for `/org/runs/`         | `sg run list` / `sg run get <runId>`               | Filter `list` by `--tool`, `--status`, `--source`, `--limit`                                             |
+| `run_command` with `vfs` for `/org/mcp-servers/`  | `sg mcp list` / `sg mcp find --id <id>`            | Returns endpoint, auth mode, selected tool IDs, and client config                                        |
+| `tools.writeMcpServer` (superglue module; new)    | `sg mcp create --name <n> --tool <id>`             | Creates a named MCP endpoint for selected saved tools                                                    |
+| `tools.writeMcpServer` (superglue)                | `sg mcp edit --id <id> ...`                        | Edits name, auth mode, description, or selected tool IDs                                                 |
+| `tools.writeSchedule` (superglue module; new)     | `sg schedule create --tool <id> --cron <expr>`     | Creates a cron schedule for a saved tool                                                                 |
+| `tools.writeSchedule` (superglue; id)             | `sg schedule edit --tool <id> --id <schedule>`     | Updates, enables, or disables an existing schedule                                                       |
+| `run_command` with `vfs` for `/projects/`         | `sg project list` / `sg project task list`         | Tasks are listed in board order with `position`                                                          |
+| `tools.writeTask` (superglue module; no id)       | `sg project task create --project <id>`            | Same fields; `--position` places the task in its column                                                  |
+| `tools.writeTask` (superglue module; id)          | `sg project task edit --project <p> --id <t>`      | Updates only the given fields, including `--position`                                                    |
+| `tools.writeProjectLabel` (superglue module)      | `sg project label create` / `label edit`           | Same fields; `sg project label delete` has no module equivalent                                          |
+| `tools.writeProjectWorkstream` (superglue module) | `sg project workstream create` / `workstream edit` | Same fields; `sg project workstream delete` has no module equivalent                                     |
+| `tools.writeAgent` (superglue module; no id)      | `sg agents create --kind <kind> --name <n>`        | Same fields; see `sg skill agents`                                                                       |
+| `tools.writeAgent` (superglue module; id)         | `sg agents update <agentId>`                       | File flags hold the desired destinations, triggers, and standing permissions                             |
+| `tools.createAgentItem` (superglue module)        | `sg agents items create <agentId>`                 | Same fields; `created: false` when the external ID already has an item                                   |
+| (no direct equivalent)                            | `sg login`, `sg update`, `sg skill`                | CLI-specific setup, updater, and this reference system                                                   |
 
 Web-agent-only concepts with no CLI equivalent: `run_command`'s virtual filesystem (CLI uses concrete `sg` subcommands), `connect`'s secure input form (CLI accepts secrets through connection commands), and `setup_gateway` (the gateway install command is created in the web app).
 
