@@ -42,7 +42,7 @@ Current configured role access and ownership grants are generally stored as `edi
 
 ## Grant Sources
 
-- `access_rule` — explicit admin/Access Rules edit.
+- `access_rule` — explicit admin/Access rules edit.
 - `ownership` — authorization projection from the resource creator.
 - `share` — explicit sharing with an organization user or role.
 
