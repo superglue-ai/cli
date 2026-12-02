@@ -150,6 +150,7 @@ Write the prompt as the check itself: the source, what counts as a request, what
 - **Slack:** share the Slack connection with the agent and add the Slack app's bot user to the channel. A schedule check reads `conversations.history`; with the Events API, use a webhook trigger. Replies in the thread need the `chat:write` scope.
 - **Email:** share the mailbox connection with the agent. A schedule check reads new threads.
 - **Zendesk, Freshdesk, Jira:** share the connection with the agent. A schedule check lists changed tickets. `externalId` is `zendesk:<id>`, `freshdesk:<id>`, or `jira:<key>`.
+- **HubSpot:** share the HubSpot connection with the agent; it needs the `tickets`, `conversations.read`, `conversations.write`, `crm.objects.contacts.read`, and `crm.objects.owners.read` scopes. A schedule check searches changed open tickets with `POST https://api.hubapi.com/crm/v3/objects/tickets/search`. The reply goes on the ticket's conversation thread. A ticket without a thread goes to a person, who sends the reply from HubSpot. `externalId` is `hubspot:<ticket id>`.
 
 ## Item runs
 
