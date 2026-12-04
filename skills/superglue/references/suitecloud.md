@@ -70,6 +70,10 @@ Use `listFiles` and `importFiles` to inspect existing source without deploying a
 
 The imported source is at `files["FileCabinet/SuiteScripts/example.js"]`. Imports return UTF-8 text; invalid UTF-8 fails the step. Supported roots are `/SuiteScripts`, `/Templates/E-mail Templates`, `/Templates/Marketing Templates`, and `/Web Site Hosting Files`. SuiteApp files cannot be imported. Check every `data.results[]` entry: `loaded: false` includes the failure in `message`, even when the operation succeeds.
 
+Files of installed bundles are under `/SuiteBundles/`, and `importFiles` rejects them as an invalid path. Read such a file through its media URL instead. The SuiteQL query `SELECT id, name, folder, url FROM file WHERE name = 'example_WA.js'` returns a relative `url` such as `/core/media/media.nl?id=...`. A GET of that path on the account's app host (`https://1234567.app.netsuite.com`) returns the content. The URL of a bundle file opens with or without the connection's sign-in. The same GET for a `/SuiteScripts` file returns a NetSuite "Page Not Found" page with status 200, so check that the body is the source, and use `importFiles` for those files.
+
+The REST record API does not serve files: `/record/v1/file/<id>` fails with `USER_ERROR` "That operation is not supported for this record type".
+
 The `importObjects` request field is `objectType`, not `type`. The returned `files` is a path-to-content map, not an array.
 
 ## Project Files
@@ -120,6 +124,14 @@ Each object type has a fixed script ID prefix, for example `custentity_` (entity
 4. Run `preview` and show the user the planned changes.
 5. Run `deploy`. In a saved tool, set `modify: true` on the step.
 6. Verify the result with SuiteQL or `listObjects`.
+
+## Moving Customizations Between Accounts
+
+- A workflow's XML does not reference every object it works with. Client scripts and user event scripts deployed on the same record type, for example one that asks for a rejection reason when a workflow button is clicked, appear in no `[scriptid=...]`. List them in both accounts with SuiteQL: `SELECT s.scriptid, s.name, s.scripttype, d.scriptid AS deployment, d.status, d.isdeployed FROM scriptdeployment d JOIN script s ON s.id = d.script WHERE d.recordtype = 'VENDORCREDIT'`.
+- Before the deploy, check which other workflows and scripts are active on the same record type in the target (the `workflow` table's `recordtypes` and `isinactive`). The target can run an older workflow that the source has retired, and both then start on the same record.
+- Internal IDs differ between accounts. Script code often hard-codes them, for example the internal IDs of list values, so search the `.js` files as well as the XML, and read the values in the target with SuiteQL. Exported XML marks other account-specific values as `[ACCOUNT_SPECIFIC_VALUE]`.
+- A reference to a list value or to a field of a record type, such as `[scriptid=customlist_sg_status.val_123_1234567_456]`, needs its full ID declared under `<dependencies><objects>`. Declaring only the list or record type is not enough. Declared objects are not deployed, so they must already exist in the target.
+- An object that came with a bundle can export while its script file stays in the bundle: `scriptfile` points to `/SuiteBundles/Bundle <id>/...`, and `importObjects` reports the file as a failed referenced import. The target account needs the same bundle, or a copy of the file under `/SuiteScripts/` with `scriptfile` changed to that path.
 
 ## Workflow Objects
 
