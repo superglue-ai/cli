@@ -85,7 +85,7 @@ XML responses (SOAP and other XML APIs) are auto-parsed to an object on `sourceD
 - **GET, HEAD, DELETE, OPTIONS**: body is always stripped
 - **POST, PUT, PATCH**: body with leading `{` is JSON-parsed; empty body becomes undefined
 - Default headers: `Accept: */*`, Chrome-like `User-Agent`
-- HTTPS: `rejectUnauthorized: false` (accepts self-signed certs)
+- HTTPS: the server's certificate must come from a known authority; a self-signed or company-issued certificate fails. Certificates trusted on a connection apply to tool steps only through a Secure Gateway
 
 ### Tool Step Response Metadata
 
