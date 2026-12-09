@@ -19,19 +19,21 @@ Every kind works on items: each item gets its own run. A run that resolves its i
 | `status`      | Writes one status report per client project and week.                                                  | status report             |
 | `testing`     | Generates UAT scripts or compares configurations for one process area and environment.                 | test cycle                |
 | `scope`       | Checks one meeting or mail thread against the SOW and design documents.                                | scope review              |
+| `demo`        | Prepares one demo: a brief, a demo script, and optional sample data before it, the follow-up after it. | demo prep                 |
 | `client`      | Answers the partner's client in Slack or a mailbox. A consultant approves every write and every reply. | request                   |
 | `custom`      | Follows only its instructions.                                                                         | work item                 |
 
-A migration, testing, or scope agent usually has no trigger or a rare one: open one item per object and round with `sg agents items create`, such as `--subject "Customers, trial round 1"`, with a body that names the job type, the object, the round, and any filter. An integration agent needs one daily schedule trigger, and a status agent one weekly schedule trigger. Their instructions name the systems, the rules, and what to never touch.
+A migration, testing, or scope agent usually has no trigger or a rare one: open one item per object and round with `sg agents items create`, such as `--subject "Customers, trial round 1"`, with a body that names the job type, the object, the round, and any filter. An integration agent needs one daily schedule trigger, a status agent one weekly schedule trigger, and a demo prep agent one weekday schedule trigger that reads the calendar. Their instructions name the systems, the rules, and what to never touch.
 
 Kind rules:
 
-- **integration, status, testing:** every resolved item sends its final answer to the `report` recipients, also without a next step. The other kinds send a report only when a person must act.
+- **integration, status, testing, demo:** every resolved item sends its final answer to the `report` recipients, also without a next step. The other kinds send a report only when a person must act.
 - **integration:** one digest item per period, with `externalId` `digest:<YYYY-MM-DD>`. An agent that an admin owns sees the runs and schedules of every tool shared with it, whoever ran them; any other agent sees only the runs it started and the schedules it created. It reports and never edits tools or schedules.
 - **status:** one report per project and ISO week. Nothing goes to the client without a consultant's approval.
 - **testing:** generates scripts and compares configurations. It does not run tests and never writes to production.
 - **scope:** quiet when nothing is out of scope. Nothing goes to the client.
-- **support, client:** a request to a host outside the agent's shared connections needs approval of the exact call.
+- **demo:** one item per calendar event, with `externalId` `demo:<calendar provider>:<event id>`. The check opens it before the demo and reports it again with the meeting notes after the demo, which starts the follow-up draft. The follow-up email always waits for a consultant's approval; in ask mode, sample data loads and CRM updates do too, unless a standing permission covers them. The Brief, Script, and Follow-up sections of the instructions and the example files shared with the agent set the formats. When the consultant already sent a follow-up, the run suggests sentences for the Follow-up section in its final answer; it never changes its own instructions.
+- **support, demo, client:** a request to a host outside the agent's shared connections needs approval of the exact call.
 - **client:** the agent always asks. Use `--approval-mode ask`; `act` and standing permissions are refused. A proposal holds only exact writes, and sending email is refused. Replies go to the source thread in the partner's name and never mention superglue. Payments, payee and bank-detail changes, and requests about another client or data outside its connections are a handoff with a holding reply. A mailbox sender is not verified: check unexpected senders. Give the agent one client, one channel, and a read-only role in the client's system.
 
 ## Commands
@@ -61,7 +63,7 @@ The output is `{ success, agent: { id, name }, resource: { kind, id }, shared, a
 
 ## Set up an agent
 
-1. `sg agents create --kind support|migration|integration|status|testing|scope|client|custom --name <name> --instructions-file <path>`. Keep `--approval-mode ask`.
+1. `sg agents create --kind support|migration|integration|status|testing|scope|demo|client|custom --name <name> --instructions-file <path>`. Keep `--approval-mode ask`.
 2. `sg agents share <agentId> --connection <connectionId>` for each connection the agent reads or writes. Share playbooks and files the same way with `--playbook` and `--file`.
 3. `sg agents update <agentId> --triggers-file <path>` to add schedule or webhook triggers.
 4. `sg agents items create <agentId> --subject <s> --body <b>` to test a run, then read it in `sg agents items list <agentId>`.
