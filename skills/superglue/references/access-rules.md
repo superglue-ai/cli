@@ -51,7 +51,7 @@ Ownership source of truth remains the resource row. Ownership grants are a permi
 ## Visibility and Execution Surfaces
 
 - **Tools** — list/detail, agent views, VFS, REST detail, and tool history use tool `viewer`.
-- **Connections** — usable with credential `viewer`; changing secrets, name, url, auth, or tunnel requires credential `editor`. System IDs and system knowledge are metadata, not access-controlled resources. `sg system call` needs an accessible connection only when the request uses secrets or the connection url.
+- **Connections** — usable with credential `viewer`; changing secrets, name, url, auth, or gateway requires credential `editor`. System IDs and system knowledge are metadata, not access-controlled resources. `sg system call` needs an accessible connection only when the request uses secrets or the connection url.
 - **Execution** — running a tool requires tool `viewer` plus an accessible connection for every referenced system id: an explicit credentials id, the user's starred default, or their longest-held accessible connection.
 - **Editing** — updating a tool requires tool `editor`.
 - **Runs** — visible with tool `viewer`, limited to the member's own runs when the organization setting "members see only own runs" is on (the default). Admins see all runs.

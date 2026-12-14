@@ -142,7 +142,7 @@ Steps are routed to execution strategies by protocol (first match wins):
 7. FTP/SFTP → URL starts with `ftp://`, `ftps://`, or `sftp://`
 8. SMB → URL starts with `smb://`
 9. ODBC → URL starts with `odbc://`
-10. Gateway scripts → URL starts with `script://` (Secure Gateway tunnels only)
+10. Gateway scripts → URL starts with `script://` (connections through a gateway only)
 11. NetSuite SuiteCloud → URL starts with `suitecloud://`
 
 All user-provided JS (data selectors, transforms, stop conditions) runs in an isolated Deno sandbox.

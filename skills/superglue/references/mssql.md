@@ -240,9 +240,9 @@ Use a data selector returning an array to execute a query per item:
 Defaults are tuned for Azure SQL; on-prem servers usually need adjustments:
 
 - **Self-signed certificates** — on-prem servers rarely have CA-signed certs, so the default `trustServerCertificate=false` fails the TLS handshake. Add `?trustServerCertificate=true` (keeps encryption, skips CA validation).
-- **Old SQL Server versions** — SQL Server 2008/2008 R2 without TLS 1.2 patches cannot complete a modern TLS handshake. Use `?encrypt=false` as a last resort, preferably only over the Secure Gateway tunnel.
+- **Old SQL Server versions** — SQL Server 2008/2008 R2 without TLS 1.2 patches cannot complete a modern TLS handshake. Use `?encrypt=false` as a last resort, preferably only through a gateway.
 - **Named instances** — use the `?instanceName=` query parameter (see URL Format above), on direct connections and through the Secure Gateway, which resolves the port through SQL Browser on its own network.
-- **Firewalled servers** — on-prem databases are typically not internet-reachable; configure the system with a Secure Gateway tunnel. Direct users to the setup guide at https://superglue.ai/docs/guides/secure-gateway/ — do not describe the setup flow from memory.
+- **Firewalled servers** — on-prem databases are typically not internet-reachable; set up a connection through a gateway. Direct users to the setup guide at https://superglue.ai/docs/guides/secure-gateway/ — do not describe the setup flow from memory.
 
 ### Retry Behavior
 
