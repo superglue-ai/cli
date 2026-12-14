@@ -92,7 +92,7 @@ The persistent left sidebar contains these top-level items:
   - **Schedules** (`/schedules`) — scheduled and recurring tool runs.
 - **Control panel** — expandable group for organization and account administration:
   - **Runs** (`/runs`, detail at `/runs/{runId}`) — execution history for full, draft, and single-step tool runs.
-  - **Usage** (`/usage`) — Compute hours for a chosen date range, per day, per project, and per session; admins also see hours per person.
+  - **Usage** (`/usage`) — Agent usage for a chosen date range, per day, per project, and per session; admins see the whole organization and usage per person, members see their own.
   - **Access rules** (`/admin/access`) — role and access-rule configuration; admin-only and requires Enterprise. Use the access-rules reference for RBAC behavior, base roles, and personal roles.
   - **Organization** (`/organization`) — a standalone page without tabs that requires Team or Enterprise. It shows members, invitations, role assignment, and member-management actions; management actions are admin-gated. Members can invite users as members, resend or cancel the invitations they sent, create service accounts, and delete the service accounts they created. Only admins invite admins.
   - **API keys** (`/api-keys`) — API key management.
