@@ -194,6 +194,8 @@ Auth modes:
 - `oauth` (default): OAuth-capable MCP clients authenticate users through the MCP auth flow.
 - `creator_api_key`: private/headless clients must send `Authorization: Bearer <SUPERGLUE_API_KEY>` where the key is active and assigned to the MCP server creator.
 
+Header inputs: a string input marked `"x-superglue-header": "<header>"` in the tool's input schema is filled on MCP calls from that request header, hidden from the schema MCP clients see, and any model value for it is discarded. Allowed headers: `X-Message-Id`, `X-Conversation-Id`, `X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` (Langdock sends message and conversation IDs); other headers and non-string inputs are ignored. A required marked input without its header fails the call. `sg tool run` and other non-MCP runs treat it as a normal input. Clients set these headers freely, so use them to link records, never for access decisions, and name the headers the tool reads in its instruction so callers know.
+
 If `sg mcp ...` returns "MCP server management is not available", the target instance or plan does not support named MCP server management. The default all-tools MCP endpoint may still be usable at `<api-endpoint>/mcp`.
 
 ### Creating/Editing Tool Schedules
