@@ -118,7 +118,13 @@ Share each connection with the agent first with `sg agents share`; a new agent s
 
 ## Triggers
 
-A trigger starts a check run of the agent. The check run reads the source its `prompt` names, decides which records are requests, and opens one item per request. Each request gets a stable `externalId` that names its source, such as `acumatica:CASE-001234` or `slack:C01ABC:1700000000.0001`: the same ID never opens a second item, and changed content sends the new text to the item's run. Every item then gets its own run.
+A trigger starts a check for new work. A check run reads what its `prompt` names, decides which records are requests, and opens one item per request. Each request gets a stable `externalId` that names its source, such as `acumatica:CASE-001234` or `slack:C01ABC:1700000000.0001`: the same ID never opens a second item, and changed content sends the new text to the item's run. Every item then gets its own run.
+
+Choose the trigger in this order. Each step down costs more when nothing is new:
+
+1. **Webhook**, when the source can call a URL (Slack Events API, Acumatica push notifications, Jira webhooks, Microsoft Graph subscriptions). Nothing runs until the source sends something.
+2. **Schedule with a check script**, the default for every other source. The script is part of the trigger, reads the source, and returns the new records. On each tick superglue runs it without a model. When it returns `[]`, the tick ends there and costs no model use. Otherwise a check run starts with the records.
+3. **Schedule without a check script**, only when code cannot tell new work from the rest without reading it, such as forum threads found with the browser. Every tick is then a full model run, also when nothing is new, so use hourly or slower.
 
 `--triggers-file` holds the desired list, like grants on a role. Read `triggers` from `sg agents get`, change the list, and write it back with `sg agents update`:
 
@@ -129,7 +135,7 @@ A trigger starts a check run of the agent. The check run reads the source its `p
 
 Two types:
 
-- `{ type: "schedule", prompt, cronExpression, timezone, enabled? }` runs a check on a cron schedule. Every check is a full agent run that costs compute even when nothing is new, so use hourly or slower, and a webhook trigger when the source can call a URL. Confirm the interval and the timezone with the user; do not assume UTC.
+- `{ type: "schedule", prompt, cronExpression, timezone, checkScript?, enabled? }` runs a check on a cron schedule. `checkScript` is the source of the check script (see below); omit it to keep the current one, and pass `null` to remove it. Confirm the interval and the timezone with the user; do not assume UTC.
 - `{ type: "webhook", prompt, enabled?, verification? }` gives the agent a URL. `sg agents create` and `sg agents update` return the `triggers` with the URL when the command had `--triggers-file`; `sg agents get` also shows it. Each request to the URL starts a check run with the request body as data and returns 202 at once. The URL answers Slack, Microsoft Graph, and Meta verification challenges. The URL contains its secret: give it only to the user who sets up the sending system, and remove and add the trigger to change it. With `verification: { type: "slack", signingSecret }`, the URL accepts only requests that Slack signed with that secret (`x-slack-signature`, at most 5 minutes old) and answers others with 401. Ask the user for the signing secret from the Slack app's Basic Information page. On update, omit `verification` to keep the saved secret and pass `null` to remove it; reads show only `verification: { type: "slack" }`.
 
 Write the prompt as the check itself: the source, what counts as a request, what to skip, and how to build `externalId`. Leave the item fields to the check run: do not say how to write `subject` or `body`; the run writes a short subject of its own.
@@ -138,21 +144,62 @@ Write the prompt as the check itself: the source, what counts as a request, what
 [
   {
     "type": "schedule",
-    "prompt": "Check the Contoso Acumatica cases changed in the last two hours and open an item for each open one.",
-    "cronExpression": "0 * * * *",
-    "timezone": "America/Chicago"
+    "prompt": "Open an item for each open Contoso Acumatica case the check script returns.",
+    "cronExpression": "*/15 * * * *",
+    "timezone": "America/Chicago",
+    "checkScript": "import { api } from \"superglue\";\nexport default async function run({ readSince }) { ... }"
   },
   { "type": "webhook", "prompt": "Open an item for this Slack message if it asks for help." }
 ]
 ```
 
+### Check scripts
+
+A check script finds the new records for a schedule trigger. It is one JavaScript module, stored on the trigger; there is no tool to save, share, or delete.
+
+```js
+import { api } from "superglue";
+
+export default async function run({ agentId, startedAt, readSince }) {
+  const since = readSince ?? "<setup time, ISO>";
+  const res = await api(
+    { systemId: "<systemId>", connectionId: "<connectionId>" },
+    `/tickets?updatedSince=${encodeURIComponent(since)}`,
+  );
+  if (!res.ok) throw new Error(`tickets: ${res.status}`);
+  return (await res.json()).map((t) => ({
+    externalId: `helpdesk:${t.id}`,
+    subject: t.subject,
+    body: t.body,
+    requester: t.email,
+    url: t.url,
+  }));
+}
+```
+
+- It runs as the agent, so share the connections it reads with the agent. It only reads: every write and every email in it fails, it cannot run tools, and a support, demo, or client agent reaches only its shared connections.
+- `readSince` is the start of the last check that worked, so records from failed checks come back. It is `null` until a check has worked: return every open record then, or, when the user wants no backlog, use the setup time as a fixed date. Never count back from `startedAt` or the current time: when the first checks fail, that window moves and records are lost.
+- Return an array, and `[]` when nothing is new. Return only records that are new or changed since `readSince`, and leave out records the source marks as done. Give each record `externalId`, the whole request with its later replies as `body`, the requester, and a link; the check run saves the `body` unchanged.
+- When the source has no change time, compare each record with the agent's items and return it when it has no item or its text changed. A changed `body` is how an update reaches the item's run. Filter out records that are not work in the script: a record that never becomes an item comes back on every check.
+
+```js
+const items = await vfs.readJson(`/org/agents/${agentId}/items.json`);
+const saved = new Map(items.map((item) => [item.source.externalId, item.source.body]));
+return records.filter((record) => saved.get(record.externalId) !== record.body.trim());
+```
+
+- Try it before you save the trigger. Put it in a tool config that you do not save, `{ "id": "check-draft", "instruction": "Try a check script", "steps": [], "script": { "entry": "check.mjs", "files": { "check.mjs": "<script>" } } }`, run `sg tool run --config-file draft.json --payload '{"agentId":"<agentId>","startedAt":"<now, ISO>","readSince":"<yesterday, ISO>"}'`, and show the user its records.
+- Set the script from its file: `jq --rawfile script check.mjs '.[0].checkScript = $script' triggers.json`.
+- The script keeps no state between runs.
+- A script that throws, or returns something other than an array, is a failed check. After 2 failed checks in a row the failure recipients hear once, with the error.
+
 ## Sources
 
-- **Acumatica:** share the Acumatica connection with the agent. A schedule check reads the `Case` entity filtered on `LastModifiedDateTime`. With Acumatica push notifications, point them at a webhook trigger.
-- **Slack:** share the Slack connection with the agent and add the Slack app's bot user to the channel. A schedule check reads `conversations.history`; with the Events API, use a webhook trigger. Replies in the thread need the `chat:write` scope.
-- **Email:** share the mailbox connection with the agent. A schedule check reads new threads.
-- **Zendesk, Freshdesk, Jira:** share the connection with the agent. A schedule check lists changed tickets. `externalId` is `zendesk:<id>`, `freshdesk:<id>`, or `jira:<key>`.
-- **HubSpot:** share the HubSpot connection with the agent; it needs the `tickets`, `conversations.read`, `conversations.write`, `crm.objects.contacts.read`, and `crm.objects.owners.read` scopes. A schedule check searches changed open tickets with `POST https://api.hubapi.com/crm/v3/objects/tickets/search`. The reply goes on the ticket's conversation thread. A ticket without a thread goes to a person, who sends the reply from HubSpot. `externalId` is `hubspot:<ticket id>`.
+- **Acumatica:** share the Acumatica connection with the agent. With Acumatica push notifications, point them at a webhook trigger. Otherwise the check script signs in, reads the `Case` entity filtered on `LastModifiedDateTime`, and signs out in `finally`.
+- **Slack:** share the Slack connection with the agent and add the Slack app's bot user to the channel. With the Events API, use a webhook trigger; otherwise the check script reads `conversations.history` since `readSince`. Replies in the thread need the `chat:write` scope.
+- **Email:** share the mailbox connection with the agent. With Microsoft Graph subscriptions, use a webhook trigger; otherwise the check script reads threads received since `readSince`.
+- **Zendesk, Freshdesk, Jira:** share the connection with the agent. Use their webhooks when the user can set them up; otherwise the check script lists tickets changed since `readSince`. `externalId` is `zendesk:<id>`, `freshdesk:<id>`, or `jira:<key>`.
+- **HubSpot:** share the HubSpot connection with the agent; it needs the `tickets`, `conversations.read`, `conversations.write`, `crm.objects.contacts.read`, and `crm.objects.owners.read` scopes. The check script searches open tickets changed since `readSince` with `POST https://api.hubapi.com/crm/v3/objects/tickets/search`. The reply goes on the ticket's conversation thread. A ticket without a thread goes to a person, who sends the reply from HubSpot. `externalId` is `hubspot:<ticket id>`.
 
 ## Item runs
 
