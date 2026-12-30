@@ -195,22 +195,25 @@ Oracle's example deploys three files together: the workflow, the custom list it 
 
 ## Temporary Scripts
 
-Scripts that only do one job, such as a RESTlet that reads a preference or creates a saved search, must not stay in the client's account.
+A script that only does one job, such as reading a preference or creating a saved search, must not leave a new script in the client's account. Run every such job in superglue's temporary RESTlet, `customscript_sg_temp` with the file `SuiteScripts/sg_temp.js`: a deploy replaces its code and switches it on again. Use another ID only for a job that needs another script type.
 
-1. Give every temporary script a `customscript_` ID and its file a name with the same task prefix, and add both to the task's change log.
-2. Deploy, call, and check the result. Do not deploy the same project again after cleanup: a deploy re-creates the deployments that cleanup deleted and reactivates the script.
-3. Run `cleanupScripts` with every temporary script ID at the end of the task (in a saved tool, on a step with `modify: true`):
+1. Another conversation can be using the script. Before your first deploy, and again after each cleanup, read `SELECT scriptid FROM script WHERE isinactive = 'F' AND scriptid LIKE 'customscript_sg_temp%'` with SuiteQL. When it is active, use `customscript_sg_temp_2` with `sg_temp_2.js`, and so on.
+2. Deploy, call, and check the result. Let the code compare a `job` value in the request with its own and return an error when they differ, so a call never runs the code of another conversation. For every later job, deploy the new code to the same script, even when earlier jobs in the conversation had scripts of their own.
+3. Run `cleanupScripts` with every temporary script ID at the end of the task, also after an error (in a saved tool, on a step with `modify: true`):
 
 ```json
 {
   "operation": "cleanupScripts",
-  "scriptIds": ["customscript_sg_prefs", "customscript_sg_search_builder"]
+  "scriptIds": ["customscript_sg_temp"]
 }
 ```
 
-`cleanupScripts` deploys superglue's own cleanup RESTlet (`customscript_superglue_cleanup`). For each listed script that the connected user owns, it deletes every deployment and inactivates the script. Scripts owned by another user come back as `skipped`, unknown IDs as `notFound`. Scripts that did not fit in the RESTlet's governance budget come back as `notProcessed`; run `cleanupScripts` again for them. The helper then deletes its own deployment and every helper deployment older than 15 minutes, and inactivates itself. `helper.remainingDeployments` can list the deployments of other cleanup runs from the last 15 minutes; they are not left by your task, so do not report them. Run one cleanup at a time; an overlapping run redeploys the helper once and retries. Give the step a timeout of at least 120 seconds: a cleanup that is cut off can leave the helper active until the next cleanup. When the helper call fails, superglue sets the helper inactive and reports it under `recovery`. superglue reads the result back with SuiteQL, and the step fails when a script still has a deployment or is still active.
+`cleanupScripts` deploys superglue's own cleanup RESTlet (`customscript_superglue_cleanup`). For each listed script that the connected user owns, it deletes every deployment and inactivates the script. Scripts owned by another user come back as `skipped`, except `customscript_sg_temp` scripts, and unknown IDs as `notFound`. Scripts that did not fit in the RESTlet's governance budget come back as `notProcessed`; run `cleanupScripts` again for them. The helper then deletes its own deployment and every helper deployment older than 15 minutes, and inactivates itself. `helper.remainingDeployments` can list the deployments of other cleanup runs from the last 15 minutes; they are not left by your task, so do not report them. Run one cleanup at a time; an overlapping run redeploys the helper once and retries. Give the step a timeout of at least 120 seconds: a cleanup that is cut off can leave the helper active until the next cleanup. When the helper call fails, superglue sets the helper inactive and reports it under `recovery`. superglue reads the result back with SuiteQL, and the step fails when a script still has a deployment or is still active.
 
-NetSuite allows no API to delete a script record: SuiteScript `record.delete` fails with `RECORD_CANNOT_BE_CREATED_OR_DELETED`, and REST has no script record type. A script file cannot be deleted while a script record uses it. After cleanup, the scripts cannot run, but the inactive script records and their files stay. Report each entry of `manualRemoval` to the user with the UI path: Customization > Scripting > Scripts (filter Inactive) > Edit > Delete, then the file in Documents > Files > File Cabinet > SuiteScripts. The helper's own record is reused on the next cleanup.
+NetSuite allows no API to delete a script record: SuiteScript `record.delete` fails with `RECORD_CANNOT_BE_CREATED_OR_DELETED`, and REST has no script record type. A script file cannot be deleted while a script record uses it. After cleanup, the scripts cannot run, but the inactive script records and their files stay. The temporary RESTlet and the cleanup helper stay for the next job, so do not ask the user to delete them. For every other script you retired, also an old one that the user asked you to clean up:
+
+1. Move its file to the folder `SuiteScripts/superglue archive`, unless an active script uses or loads it. In the temporary RESTlet, create the folder when it is missing, load the file with `N/file`, add its file ID to `name`, set `folder` to the ID of the folder, and save it. Read back where the file is, and run `cleanupScripts` for the temporary RESTlet again.
+2. Report the script to the user with the UI path to delete it: Customization > Scripting > Scripts (filter Inactive) > Edit > Delete, then the file in Documents > Files > File Cabinet > SuiteScripts > superglue archive.
 
 ## Saved Searches
 
@@ -281,7 +284,7 @@ A role's dashboard is a `publisheddashboard` object. Import one from the account
 Some changes need SuiteScript that runs inside NetSuite, for example company and accounting preferences (`N/config`). A deploy cannot make these changes, but it can install the script that does:
 
 1. Deploy a RESTlet with a `suitecloud://` deploy. The project needs the script file under `FileCabinet/SuiteScripts/` and a `restlet` object under `Objects/`. The deployment `status` is `TESTING` by default, which runs the script for the script owner and the specified audience. `RELEASED` runs it for all specified audience members. The audience fields include `allroles`, `audslctrole`, and `allemployees`. Deploy with `status` `TESTING` and `allemployees` `T` first and call it; switch to `RELEASED` with an explicit audience after it works. NetSuite can drop audience flags on the first deploy of a script, so import the script object after the deploy and check the stored deployment before you call it. Import an existing RESTlet with `importObjects` and use it as the pattern.
-2. Call the RESTlet with the `callRestlet` operation (in a saved tool, on a step with `modify: true`) and the script ID and deployment ID from the project, for example `customscript_sg_prefs` and `customdeploy_sg_prefs`. `method` selects the RESTlet entry point: `POST` (default) and `PUT` send `body` as JSON; `GET` and `DELETE` send `params` as query parameters and take no `body`. `params` is an object of string, number, or boolean values and is added to the URL for every method. An empty or `null` response means the RESTlet has no entry point for that method. A RESTlet has 5,000 governance units per call. NetSuite stops the script with `SSS_USAGE_LIMIT_EXCEEDED` when they run out, so keep each call small and check `runtime.getCurrentScript().getRemainingUsage()` in loops.
+2. Call the RESTlet with the `callRestlet` operation (in a saved tool, on a step with `modify: true`) and the script ID and deployment ID from the project, for example `customscript_sg_temp` and `customdeploy_sg_temp`. `method` selects the RESTlet entry point: `POST` (default) and `PUT` send `body` as JSON; `GET` and `DELETE` send `params` as query parameters and take no `body`. `params` is an object of string, number, or boolean values and is added to the URL for every method. An empty or `null` response means the RESTlet has no entry point for that method. A RESTlet has 5,000 governance units per call. NetSuite stops the script with `SSS_USAGE_LIMIT_EXCEEDED` when they run out, so keep each call small and check `runtime.getCurrentScript().getRemainingUsage()` in loops.
 
 Read config values with `getValue`; `getText` on a config record fails with `SSS_INVALID_API_USAGE`. Read the current value before you change it, and tell the user when a setting cannot be undone. Remove the RESTlet with `cleanupScripts` when the work is done.
 
@@ -302,7 +305,7 @@ Oracle help: [task.CsvImportTask](https://docs.oracle.com/en/cloud/saas/netsuite
 ## Common Pitfalls
 
 - A deploy adds and updates objects. It never deletes them. Removing an object needs the NetSuite UI; scripts get as far as `cleanupScripts` takes them.
-- A deploy overwrites a File Cabinet file at the same path. Run `listFiles` first and choose new file names.
+- A deploy overwrites a File Cabinet file at the same path. Run `listFiles` first and choose new file names, except for the temporary RESTlet.
 - Some changes cannot be undone, for example enabling a feature or changing a field's type after data exists. Tell the user before the deploy.
 - The file name and the `scriptid` attribute must match, and the prefix must fit the object type.
 - A script object needs `name`, `scriptfile`, and `scriptdeployments`. `scriptfile` must be a `.js` file, written as `[/SuiteScripts/<file>.js]`. Each `scriptdeployment` needs `status`; server script deployments also need `title`, which client script deployments ignore. Script IDs start with `customscript_` and deployment IDs with `customdeploy_`. Oracle's RESTlet example: https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_160514060027.html

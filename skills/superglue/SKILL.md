@@ -657,6 +657,7 @@ curl -X POST "https://api.superglue.cloud/v1/hooks/{toolId}?token=$SUPERGLUE_API
 - **Complex bodies inline** — for bodies built from multiple steps, use a preceding transform step rather than stuffing multi-statement logic into `<<>>` expressions
 - **Double-encoded JSON** — when the body contains nested/stringified JSON (e.g. LLM APIs), have `<<>>` expressions return a string via `JSON.stringify(...)`, and use a single expression for the whole body rather than mixing `<<>>` with static JSON
 - **Live-data writes** — Set `modify: true` for writes, updates, deletes, and transform side effects. Judge side effects, not HTTP method alone
+- **Leaving clutter behind** — change what you made in place instead of adding another version. Before you report the work done, remove the helper scripts, test files, and exports that you made only to do or test the work, and ask about everything else. Where a system cannot delete them, switch them off and move their files to a folder named `superglue archive`. Tell the user what stays and why
 - **Saving without approval** — always present `sg tool run` results and ask before `sg tool save`
 - **Reserved key collisions** — payload inputs or step ids named after reserved/injected keys (see Naming Rules) are rejected at save time; pick a different name instead of retrying
 
